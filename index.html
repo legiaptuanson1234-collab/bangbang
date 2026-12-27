@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BANGBANG</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0b1016; color: #e9eef2; font-family: "Segoe UI", system-ui, sans-serif; overflow: hidden; }
+  #game { width: 100vw; height: 100vh; display: block; outline: none; background: #0b1016; }
+  #cover { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; background: #0b1016; text-align: center; padding: 20px; box-sizing: border-box; }
+  h1 { margin: 0; font-size: clamp(40px, 9vw, 96px); letter-spacing: .06em; color: #f0b440; }
+  #bar { width: min(420px, 80vw); height: 8px; border-radius: 4px; background: #24303b; overflow: hidden; }
+  #fill { width: 0; height: 100%; background: #f0b440; }
+  p { margin: 0; max-width: 560px; line-height: 1.5; color: #aab6c0; }
+  #state { color: #e9eef2; }
+</style>
+</head>
+<body>
+<canvas id="game" tabindex="-1"></canvas>
+<div id="cover">
+  <h1>BANGBANG</h1>
+  <div id="bar"><div id="fill"></div></div>
+  <p id="state">Đang tải…</p>
+  <p id="note">Lần đầu tải hơi lâu, các lần sau nhanh hơn. Nên chơi trên máy tính bằng Chrome hoặc Edge, có chuột và bàn phím.</p>
+</div>
+<script src="Build/92a67db60fb56a8024347a6488e5e71f.loader.js"></script>
+<script>
+  const cover = document.getElementById("cover"), fill = document.getElementById("fill"), state = document.getElementById("state");
+  const canvas = document.getElementById("game");
+  const config = {
+    dataUrl: "Build/e02e9b469a5fadac1c11d568e7696d0e.data.unityweb",
+    frameworkUrl: "Build/44bf532e777530f90c2ee4307cb84fc9.framework.js.unityweb",
+    codeUrl: "Build/a098201441babfaa7711293b01fdbfc9.wasm.unityweb",
+    streamingAssetsUrl: "StreamingAssets",
+    companyName: "DefaultCompany",
+    productName: "BangBang",
+    productVersion: "1.0",
+    autoSyncPersistentDataPath: true, // bản lưu ghi thẳng vào bộ nhớ trình duyệt
+    devicePixelRatio: 1,
+  };
+  // chạy thử trên máy: ?args=-test27 giống tham số dòng lệnh
+  if (location.hostname === "localhost") { const a = new URLSearchParams(location.search).get("args"); if (a) config.arguments = a.split(" "); }
+
+  canvas.addEventListener("contextmenu", e => e.preventDefault());
+  // Trình duyệt có lúc từ chối khóa chuột (vừa bấm Esc xong): bỏ qua, bấm lại là được, đừng để hiện hộp báo lỗi.
+  const lock = canvas.requestPointerLock.bind(canvas);
+  canvas.requestPointerLock = (...a) => { const p = lock(...a); return p && p.catch ? p.catch(() => {}) : p; };
+  let playing = false;
+  window.addEventListener("beforeunload", e => { if (playing) { e.preventDefault(); e.returnValue = ""; } }); // lỡ tay Ctrl+W
+
+  function fail(text) { cover.style.display = "flex"; state.textContent = text; }
+  if (!document.createElement("canvas").getContext("webgl2")) fail("Trình duyệt này không hỗ trợ đồ họa 3D (WebGL 2). Hãy thử Chrome hoặc Edge bản mới.");
+  else createUnityInstance(canvas, config, k => {
+    fill.style.width = 100 * k + "%";
+    state.textContent = k < 0.9 ? "Đang tải… " + Math.round(k / 0.9 * 100) + "%" : "Đang mở game…";
+  }).then(game => { window.game = game; playing = true; cover.style.display = "none"; canvas.focus(); })
+    .catch(e => fail("Không mở được game: " + e));
+</script>
+</body>
+</html>
